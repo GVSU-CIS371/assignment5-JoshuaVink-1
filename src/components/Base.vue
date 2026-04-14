@@ -10,16 +10,14 @@ import { useBeverageStore } from "../stores/beverageStore";
 const beverageStore = useBeverageStore();
 const { bases, currentBase } = storeToRefs(beverageStore);
 
-const selectedBase = computed(
-  () => bases.value.find((base) => base.id === currentBase.value) ?? bases.value[0],
-);
+const selectedBase = computed(() => currentBase.value ?? bases.value[0]);
 
 const baseStyle = computed<Record<string, string>>(() => ({
-  "--base-color": selectedBase.value.color,
+  "--base-color": selectedBase.value?.color ?? "transparent",
 }));
 
 const baseTextureClass = computed(() => {
-  switch (selectedBase.value.name) {
+  switch (selectedBase.value?.name) {
     case "Black Tea":
       return "base-black-tea";
     case "Green Tea":

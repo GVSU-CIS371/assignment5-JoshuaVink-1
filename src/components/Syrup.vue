@@ -10,18 +10,16 @@ import { useBeverageStore } from "../stores/beverageStore";
 const beverageStore = useBeverageStore();
 const { currentSyrup, syrups } = storeToRefs(beverageStore);
 
-const selectedSyrup = computed(
-  () => syrups.value.find((syrup) => syrup.id === currentSyrup.value) ?? syrups.value[0],
-);
+const selectedSyrup = computed(() => currentSyrup.value ?? syrups.value[0]);
 
-const isNoSyrup = computed(() => selectedSyrup.value.name === "No Syrup");
+const isNoSyrup = computed(() => selectedSyrup.value?.name === "No Syrup");
 
 const syrupStyle = computed<Record<string, string>>(() => ({
-  "--syrup-color": selectedSyrup.value.color,
+  "--syrup-color": selectedSyrup.value?.color ?? "transparent",
 }));
 
 const syrupTextureClass = computed(() => {
-  switch (selectedSyrup.value.name) {
+  switch (selectedSyrup.value?.name) {
     case "Vanilla":
       return "syrup-vanilla";
     case "Caramel":
@@ -51,10 +49,12 @@ const syrupTextureClass = computed(() => {
 }
 
 .syrup-vanilla {
-  background-image: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.45),
-    rgba(255, 255, 255, 0.15)
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 248, 220, 0.45),
+    rgba(255, 248, 220, 0.45) 4px,
+    rgba(255, 229, 180, 0.2) 4px,
+    rgba(255, 229, 180, 0.2) 8px
   );
 }
 
@@ -69,11 +69,12 @@ const syrupTextureClass = computed(() => {
 }
 
 .syrup-hazelnut {
-  background-image: radial-gradient(
-      circle at 30% 30%,
-      rgba(255, 255, 255, 0.18),
-      transparent 30%
-    ),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.22));
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(191, 143, 106, 0.35),
+    rgba(191, 143, 106, 0.35) 4px,
+    rgba(62, 36, 20, 0.2) 4px,
+    rgba(62, 36, 20, 0.2) 8px
+  );
 }
 </style>

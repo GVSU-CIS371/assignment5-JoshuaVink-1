@@ -1,5 +1,13 @@
 <template>
   <div>
+    <div class="auth-bar">
+      <div v-if="beverageStore.user" class="user-info">
+        <span>Signed in as {{ signedInLabel }}</span>
+        <button @click="handleSignOut">Sign out</button>
+      </div>
+    </div>
+    <p v-if="authMessage">{{ authMessage }}</p>
+
     <Beverage :isIced="beverageStore.currentTemp === 'Cold'" />
     <ul>
       <li>
@@ -65,16 +73,101 @@
         </template>
       </li>
     </ul>
-    <input type="text" placeholder="Beverage Name" />
-    <button>🍺 Make Beverage</button>
+    <div class="controls">
+      <button
+        v-if="!beverageStore.user"
+        @click="withGoogle"
+        class="google-sign-in"
+      >
+        Sign in with Google
+      </button>
+      <div class="name-and-action">
+        <input
+          type="text"
+          placeholder="Beverage Name"
+          v-model="beverageStore.currentName"
+          class="name-input"
+        />
+        <button @click="handleMakeBeverage" :disabled="!beverageStore.user">
+          🍺 Make Beverage
+        </button>
+      </div>
+      <p v-if="!beverageStore.user" class="signin-hint">
+        Please sign in to save your beverage.
+      </p>
+    </div>
+    <p v-if="makeBeverageMessage">{{ makeBeverageMessage }}</p>
+
+    <div v-if="beverageStore.user && beverageStore.beverages.length > 0">
+      <h3>Saved Beverages</h3>
+      <ul>
+        <li v-for="bev in beverageStore.beverages" :key="bev.id">
+          <label>
+            <input
+              type="radio"
+              name="saved-beverages"
+              :value="bev.id"
+              v-model="selectedSavedBeverageId"
+            />
+            {{ bev.name }} ({{ bev.temp }})
+          </label>
+        </li>
+      </ul>
+    </div>
   </div>
   <div id="beverage-container" style="margin-top: 20px"></div>
 </template>
 
 <script setup lang="ts">
+import { computed, ref } from "vue";
+import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
 import Beverage from "./components/Beverage.vue";
 import { useBeverageStore } from "./stores/beverageStore";
+import { auth } from "./firebase";
+
 const beverageStore = useBeverageStore();
+const makeBeverageMessage = ref("");
+const authMessage = ref("");
+
+const signedInLabel = computed(
+  () => beverageStore.user?.displayName ?? beverageStore.user?.email ?? "Unknown User",
+);
+
+const selectedSavedBeverageId = computed({
+  get: () => beverageStore.currentBeverage?.id ?? "",
+  set: (beverageId: string) => {
+    if (beverageId) {
+      beverageStore.showBeverage(beverageId);
+    }
+  },
+});
+
+const withGoogle = async () => {
+  authMessage.value = "";
+  try {
+    const provider = new GoogleAuthProvider();
+    await signInWithPopup(auth, provider);
+    authMessage.value = "Signed in successfully.";
+  } catch (error) {
+    authMessage.value = `Google sign in failed: ${(error as Error).message}`;
+  }
+};
+
+const handleSignOut = async () => {
+  authMessage.value = "";
+  makeBeverageMessage.value = "";
+
+  try {
+    await signOut(auth);
+    authMessage.value = "Signed out successfully.";
+  } catch (error) {
+    authMessage.value = `Sign out failed: ${(error as Error).message}`;
+  }
+};
+
+const handleMakeBeverage = async () => {
+  makeBeverageMessage.value = await beverageStore.makeBeverage();
+};
 </script>
 
 <style lang="scss">
@@ -90,5 +183,40 @@ html {
 }
 ul {
   list-style: none;
+}
+
+.auth-bar {
+  margin-bottom: 12px;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.google-sign-in {
+  margin: 0;
+}
+
+.name-and-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.name-input {
+  width: 210px;
+}
+
+.signin-hint {
+  margin-top: 6px;
 }
 </style>
